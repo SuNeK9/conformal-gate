@@ -3,6 +3,16 @@
 All notable changes to conformal-gate. Format follows Keep a Changelog;
 versions follow semver over the public API in `conformal_gate/__init__.py`.
 
+## [Unreleased]
+
+### Fixed
+- `normalize_record` (and therefore `calibrate`) now rejects probs-mode
+  label keys and true-label values that are empty, whitespace-only, or
+  whitespace-padded, raising `ValueError` naming the offending label
+  before a gate file can be written that `Gate.from_dict` would reject.
+  Ordinary probs labels, score mode, and CSV `p_<label>` whitespace
+  trimming are unchanged. Closes #82.
+
 ## [0.22.33] - 2026-12-29
 
 ### Fixed

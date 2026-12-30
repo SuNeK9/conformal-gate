@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from conformal_gate import Gate, calibrate, conformal_quantile, load_records, sweep_alphas  # noqa: E402
 from conformal_gate import __version__  # noqa: E402
 from conformal_gate.cli import main as cli_main  # noqa: E402
+from conformal_gate.core import normalize_record  # noqa: E402
 from conformal_gate.demo import simulated_judge_records  # noqa: E402
 
 
@@ -2585,6 +2586,60 @@ class DemoCLITests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, "")
                 self.assertIn(flag, result.stderr)
+
+
+class ProbsLabelValidationTests(unittest.TestCase):
+    def test_rejects_empty_whitespace_and_padded_probs_keys(self):
+        for bad_label in ("", " ", "\t", " A", "A ", " A ", "\nA"):
+            record = {"probs": {bad_label: 0.9, "B": 0.1}, "label": bad_label}
+            with self.subTest(bad_label=bad_label):
+                with self.assertRaises(ValueError) as ctx:
+                    normalize_record(record)
+                self.assertIn(repr(bad_label), str(ctx.exception))
+
+                with self.assertRaises(ValueError) as cal_ctx:
+                    calibrate([record] * 20)
+                self.assertIn(repr(bad_label), str(cal_ctx.exception))
+
+    def test_rejects_empty_whitespace_and_padded_true_label(self):
+        for bad_label in ("", " ", "\t", " A", "A "):
+            record = {"probs": {"A": 0.9, "B": 0.1}, "label": bad_label}
+            with self.subTest(bad_label=bad_label):
+                with self.assertRaises(ValueError) as ctx:
+                    normalize_record(record)
+                self.assertIn(repr(bad_label), str(ctx.exception))
+
+                with self.assertRaises(ValueError) as cal_ctx:
+                    calibrate([record] * 20)
+                self.assertIn(repr(bad_label), str(cal_ctx.exception))
+
+    def test_controls_ordinary_labels_score_mode_and_csv_trimming(self):
+        # Ordinary probs labels calibrate and round-trip cleanly.
+        probs_gate = calibrate(
+            [{"probs": {"A": 0.9, "B": 0.1}, "label": "A"}] * 20, alpha=0.1
+        )
+        reloaded = Gate.from_dict(json.loads(json.dumps(probs_gate.to_dict())))
+        self.assertEqual(reloaded.labels, ["A", "B"])
+
+        # Score mode is unaffected.
+        score_gate = calibrate(
+            [{"score": 0.9, "correct": True}] * 20, alpha=0.1
+        )
+        reloaded_score = Gate.from_dict(json.loads(json.dumps(score_gate.to_dict())))
+        self.assertEqual(reloaded_score.labels, ["correct", "incorrect"])
+
+        # CSV p_<label> trimming behavior is preserved.
+        csv_text = "p_ A ,p_ B ,label\n" + "0.9,0.1,A\n" * 20
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as tmp:
+            tmp.write(csv_text)
+            tmp_path = tmp.name
+        try:
+            records = load_records(tmp_path)
+            csv_gate = calibrate(records, alpha=0.1)
+            reloaded_csv = Gate.from_dict(json.loads(json.dumps(csv_gate.to_dict())))
+            self.assertEqual(reloaded_csv.labels, ["A", "B"])
+        finally:
+            os.unlink(tmp_path)
 
 
 if __name__ == "__main__":
