@@ -3,7 +3,7 @@
 All notable changes to conformal-gate. Format follows Keep a Changelog;
 versions follow semver over the public API in `conformal_gate/__init__.py`.
 
-## [Unreleased]
+## [0.22.34] - 2026-12-30
 
 ### Fixed
 - `normalize_record` (and therefore `calibrate`) now rejects probs-mode
