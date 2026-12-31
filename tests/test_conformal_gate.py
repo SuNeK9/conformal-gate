@@ -115,6 +115,24 @@ class ProbsModeTests(unittest.TestCase):
         self.assertEqual(gate.qhat, 0.25)
         self.assertEqual(Gate.from_dict(gate.to_dict()).to_dict(), gate.to_dict())
 
+    def test_overflowing_probs_sum_round_trips(self):
+        record = {"probs": {"A": 1e308, "B": 1e308}, "label": "A"}
+        self.assertEqual(normalize_record(record)[1], {"A": 0.5, "B": 0.5})
+        gate = calibrate([record] * 20)
+        self.assertEqual(gate.qhat, 0.5)
+        data = json.loads(json.dumps(gate.to_dict(), allow_nan=False))
+        self.assertEqual(Gate.from_dict(data).to_dict(), gate.to_dict())
+
+    def test_overflowing_probs_sum_preserves_ratios_and_zero(self):
+        scores = {"A": 5e307, "B": 1e308, "C": 5e307, "D": 0.0}
+        _, probs, _ = normalize_record({"probs": scores}, require_label=False)
+        self.assertEqual(probs, {"A": 0.25, "B": 0.5, "C": 0.25, "D": 0.0})
+
+    def test_finite_probs_sum_keeps_direct_division(self):
+        # Scaling by the maximum first would round 1/6 differently.
+        record = {"probs": {"A": 1, "B": 5}, "label": "A"}
+        self.assertEqual(normalize_record(record)[1], {"A": 1 / 6, "B": 5 / 6})
+
     def test_evaluate_metrics_hand_checked(self):
         records = [
             {"probs": {"A": 0.95, "B": 0.05}, "label": "A"},  # emit, right, covered

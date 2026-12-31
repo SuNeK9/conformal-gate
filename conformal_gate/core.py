@@ -88,6 +88,11 @@ def normalize_record(record, *, require_label=True):
         total = sum(probs.values())
         if total <= 0:
             raise ValueError("'probs' must not sum to zero")
+        if math.isinf(total):
+            # Rescale only on overflow to preserve rounding for finite sums.
+            scale = max(probs.values())
+            probs = {k: v / scale for k, v in probs.items()}
+            total = sum(probs.values())
         # Tolerate unnormalised scores by normalising; the conformal
         # argument only needs the same transform at calibration and
         # decision time, which this function guarantees.

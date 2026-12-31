@@ -7,8 +7,10 @@ versions follow semver over the public API in `conformal_gate/__init__.py`.
 
 ### Fixed
 - `normalize_record` and `calibrate` now reject non-finite `probs` values
-  and keys that map to the same label after string conversion. Closes #84.
-  3 more tests (152 total).
+  and keys that map to the same label after string conversion. If the
+  sum of finite scores overflows, `normalize_record` rescales them so
+  two scores of `1e308` yield `0.5` each and the calibrated gate can
+  be reloaded. Closes #84. 6 more tests (155 total).
 
 ## [0.22.34] - 2026-12-30
 
