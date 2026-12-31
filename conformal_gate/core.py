@@ -73,9 +73,14 @@ def normalize_record(record, *, require_label=True):
             raise ValueError("'probs' must be a non-empty object of label -> probability")
         probs = {}
         for k, v in raw.items():
+            key = str(k)
+            if not key or key != key.strip():
+                raise ValueError(
+                    f"probs label must be a non-empty, unpadded string, got {key!r}"
+                )
             if isinstance(v, bool) or not isinstance(v, (int, float)) or math.isnan(v) or v < 0:
                 raise ValueError(f"probs[{k!r}] must be a non-negative number, got {v!r}")
-            probs[str(k)] = float(v)
+            probs[key] = float(v)
         total = sum(probs.values())
         if total <= 0:
             raise ValueError("'probs' must not sum to zero")
@@ -86,6 +91,10 @@ def normalize_record(record, *, require_label=True):
         label = record.get("label")
         if label is not None:
             label = str(label)
+            if not label or label != label.strip():
+                raise ValueError(
+                    f"label must be a non-empty, unpadded string, got {label!r}"
+                )
             if label not in probs:
                 raise ValueError(f"label {label!r} not present in probs {sorted(probs)}")
         elif require_label:
