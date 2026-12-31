@@ -3,6 +3,13 @@
 All notable changes to conformal-gate. Format follows Keep a Changelog;
 versions follow semver over the public API in `conformal_gate/__init__.py`.
 
+## [Unreleased]
+
+### Fixed
+- `normalize_record` and `calibrate` now reject non-finite `probs` values
+  and keys that map to the same label after string conversion. Closes #84.
+  3 more tests (152 total).
+
 ## [0.22.34] - 2026-12-30
 
 ### Fixed

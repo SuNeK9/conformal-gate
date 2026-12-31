@@ -122,7 +122,9 @@ records accepts either format.
 
 Score mode is for a judge/verifier that outputs P(answer is correct);
 probs mode is for a classifier or pairwise judge with per-label
-probabilities. Then:
+probabilities. In probs mode, labels must be unique after conversion
+to strings. Values must be finite and non-negative, with a positive
+sum. The gate normalises scores that do not sum to one.
 
 ```bash
 pip install .   # not on PyPI yet; install from source
@@ -332,7 +334,7 @@ any of those authors.
 python -m unittest discover -s tests
 ```
 
-149 deterministic tests, stdlib only: quantile rank math (including the
+152 deterministic tests, stdlib only: quantile rank math (including the
 too-small-calibration infinite threshold), emit/abstain in both modes
 with paired safe controls, hand-checked evaluation metrics, held-out
 coverage tracking alpha on seeded simulated data, shift warning firing
